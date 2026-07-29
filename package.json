@@ -1,0 +1,89 @@
+{
+  "name": "objectbuilder-studio",
+  "version": "0.1.0",
+  "private": true,
+  "author": "NesDevr",
+  "license": "MIT",
+  "description": "A modern Open Tibia DAT and SPR asset editor for OTServ, OTCv8, PXG, and PokeTibia clients.",
+  "keywords": [
+    "open-tibia",
+    "otserver",
+    "otcv8",
+    "pxg",
+    "poketibia",
+    "dat-editor",
+    "spr-editor",
+    "sprite-editor"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NesDevr/objectbuilder-studio.git"
+  },
+  "homepage": "https://github.com/NesDevr/objectbuilder-studio#readme",
+  "bugs": {
+    "url": "https://github.com/NesDevr/objectbuilder-studio/issues"
+  },
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "npm run typecheck && electron-vite build",
+    "preview": "electron-vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "package:dir": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder --win nsis portable",
+    "smoke:packaged": "node scripts/smoke-packaged.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "1.25.0",
+    "pngjs": "^7.0.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.0.4",
+    "electron": "42.7.0",
+    "electron-builder": "26.15.3",
+    "electron-vite": "5.0.0",
+    "typescript": "7.0.2",
+    "vite": "7.3.6",
+    "vitest": "4.1.10"
+  },
+  "build": {
+    "appId": "com.nesdevr.objectbuilderstudio",
+    "productName": "ObjectBuilder Studio",
+    "copyright": "Copyright © 2026 NesDevr",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**/*",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "artifactName": "ObjectBuilder-Studio-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "ObjectBuilder-Studio-Portable-${version}-${arch}.${ext}"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+node_modules/
+out/
+dist/
+release/
+coverage/
+.env
+.env.*
+!.env.example
+*.tmp
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+
+# Private project notes
+PROJECT_PLAN.md
+ORIGINAL_PARITY.md
