@@ -4,6 +4,44 @@ A modern desktop successor to [Object Builder](https://github.com/punkice3407/Ob
 
 This repository is a new implementation. The original Object Builder project remains the behavioral reference and is licensed under the MIT License.
 
+## Preview
+
+![ObjectBuilder Studio editing Open Tibia, OTCv8, PXG, and PokeTibia DAT/SPR assets](./previewimage.gif)
+
+## Download and quick start
+
+Download the latest Windows x64 build from [GitHub Releases](https://github.com/NesDevr/objectbuilder-studio/releases/latest):
+
+- **Setup** installs ObjectBuilder Studio and creates optional shortcuts.
+- **Portable** runs without installation.
+
+The binaries are currently unsigned, so Windows may display a Microsoft Defender SmartScreen warning. Verify the SHA-256 checksums published with the release before running a download.
+
+1. Back up the client assets you intend to edit.
+2. Start ObjectBuilder Studio and choose a folder containing exactly one `.dat` and one `.spr` file.
+3. Select the format options appropriate for the client and review the detected headers.
+4. Browse or edit objects and sprites.
+5. Use **Save As** to export into a separate directory. Source assets are never overwritten directly.
+
+## Supported formats
+
+- Open Tibia, OTServ, OTCv8, PXG, and PokeTibia DAT/SPR assets
+- standard or 32-bit DAT category counts
+- standard or 32-bit sprite IDs
+- RGB or transparency-enabled sprite payloads
+- optional improved-animation records and frame groups
+- items, outfits, effects, and missiles using the implemented 10.10–10.56 property model
+
+Format options are explicit because signatures alone do not identify every custom client layout.
+
+## Known limitations
+
+- prebuilt releases currently target Windows x64 only
+- binaries are not yet code-signed
+- OTB editing and some original Object Builder subsystems are not implemented
+- custom or unsupported DAT properties fail with a detailed parser error instead of being skipped
+- real-client coverage is strongest for the verified large OTCv8/PXG format; keep backups when testing other variants
+
 ## Implemented application
 
 - secure Electron main/preload/renderer boundary
@@ -26,7 +64,7 @@ This repository is a new implementation. The original Object Builder project rem
 - boundary-protected pixel shifting and validated object sprite-sheet cutting/import/export
 - Quick Save, shared-workspace windows, bulk sprite replacement, and explicit Export All operations
 
-## Commands
+## Build from source
 
 ```powershell
 npm install
@@ -38,7 +76,7 @@ npm run smoke:packaged
 npm run dist
 ```
 
-Use a current Node.js 22 or 24 release. The packaged builds currently target Windows. Always keep backups of client assets and export changes to a separate directory.
+Use a current Node.js 22 or 24 release. `npm run dist` creates the NSIS installer and portable executable in `release/`.
 
 The application parses the verified PXG DAT incrementally to its exact boundary and browses the 1.80 GB SPR through an on-demand decoder, a 1 MiB LRU cache, and a virtualized list/grid interface. Layer/pattern/frame and outfit-color previews are implemented. Source assets are read-only; saved output is written to a separate directory and verified before installation.
 
