@@ -69,6 +69,12 @@ function formatNumber(value: number | undefined): string {
   return value === undefined ? '—' : new Intl.NumberFormat('en-US').format(value)
 }
 
+function compactDirectoryPath(path: string): string {
+  if (path === '/' || /^[A-Za-z]:[\\/]$/.test(path)) return path
+  const folder = path.split(/[\\/]/).filter(Boolean).at(-1)!
+  return `…${path.includes('\\') ? '\\' : '/'}${folder}`
+}
+
 function clientFormatLabel(options: AssetFormatOptions): string {
   if (options.extendedSpriteIds && options.extendedDatCounts) return 'Extended Open Tibia / OTCv8'
   if (!options.extendedSpriteIds && !options.extendedDatCounts) return 'Classic Open Tibia'
@@ -891,7 +897,7 @@ function App() {
           <button className="folder-button" onClick={chooseFolder}><FolderOpen size={19} /> Browse</button>
           <div className="path-value">
             <span>CLIENT ROOT</span>
-            <strong>{directoryPath || 'No folder selected'}</strong>
+            <strong title={directoryPath}>{directoryPath ? compactDirectoryPath(directoryPath) : 'No folder selected'}</strong>
           </div>
           <button className="inspect-button" onClick={() => { setReviewOpen(true); void preflightFolder(directoryPath, options) }} disabled={isLoading || isPreflighting}>
             {isPreflighting ? <LoaderCircle className="spin" size={19} /> : <ScanSearch size={19} />}
