@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseDatHeader, parseSprHeader } from '../src/main/parser/assetInspector'
+import { resolveAssetFormatOptions, TIBIA_854_V1_DAT_SIGNATURE } from '../src/shared/assetProfiles'
 
 describe('asset header parsing', () => {
   it('reads extended 32-bit DAT counts', () => {
@@ -29,5 +30,18 @@ describe('asset header parsing', () => {
 
   it('rejects truncated headers', () => {
     expect(() => parseDatHeader(Buffer.alloc(12), true)).toThrow('DAT header requires 20 bytes.')
+  })
+
+  it('selects the legacy 8.54 profile from its DAT signature', () => {
+    expect(resolveAssetFormatOptions(TIBIA_854_V1_DAT_SIGNATURE, { extendedSpriteIds: true, extendedDatCounts: true, transparency: true, improvedAnimations: true, frameGroups: true })).toMatchObject({
+      profile: 'tibia-854', extendedSpriteIds: false, extendedDatCounts: false, transparency: false, improvedAnimations: false, frameGroups: false
+    })
+  })
+
+  it('uses the 8.54 SPR table length instead of its reserved terminal count', () => {
+    const bytes = Buffer.alloc(6)
+    bytes.writeUInt16LE(0xffff, 4)
+    const options = resolveAssetFormatOptions(TIBIA_854_V1_DAT_SIGNATURE, { extendedSpriteIds: false, extendedDatCounts: false, transparency: false, improvedAnimations: false, frameGroups: false })
+    expect(parseSprHeader(bytes, false, options).sprites).toBe(65534)
   })
 })

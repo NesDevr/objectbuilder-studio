@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AssetFormatOptions } from '../src/shared/types'
 import { BinaryCursor } from '../src/main/parser/binaryCursor'
 import { DatParseError, parseDat, readDatFile } from '../src/main/parser/datReader'
+import { serializeDat } from '../src/main/parser/datWriter'
+import { resolveAssetFormatOptions, TIBIA_854_V1_DAT_SIGNATURE } from '../src/shared/assetProfiles'
 
 const options: AssetFormatOptions = {
   extendedSpriteIds: true,
@@ -75,6 +77,23 @@ describe('DAT parsing', () => {
     ])
   })
 
+  it('parses the legacy 8.54 chargeable flag without desynchronizing later sprite IDs', () => {
+    const header = Buffer.alloc(12)
+    header.writeUInt32LE(TIBIA_854_V1_DAT_SIGNATURE, 0)
+    header.writeUInt16LE(100, 4)
+    const item = Buffer.from([0x07, 0x08, 0x11, 0xff, 1, 1, 1, 1, 1, 1, 1, 0x32, 0x05])
+    const legacyOptions = { ...options, extendedSpriteIds: false, extendedDatCounts: false, profile: 'tibia-854' as const }
+    const dat = parseDat(Buffer.concat([header, item]), legacyOptions)
+    expect(dat.things[0]).toMatchObject({
+      properties: [
+        { flag: 0x07, name: 'multiUse', value: true },
+        { flag: 0xfd, name: 'chargeable', value: true },
+        { flag: 0x11, name: 'pickupable', value: true }
+      ],
+      frameGroups: [{ spriteIds: [0x0532] }]
+    })
+  })
+
   it('explains the legacy 0xCD header-width regression without accepting it as a flag', () => {
     const bytes = extendedDat(Buffer.alloc(0))
     bytes.writeUInt32LE(6093, 12)
@@ -119,4 +138,14 @@ it.runIf(Boolean(realFixturePath))('parses the complete external PXG DAT fixture
   expect(dat.things[0]).toMatchObject({ category: 'item', id: 100, startOffset: 20, properties: [] })
   expect(dat.things[0]!.frameGroups[0]!.spriteIds).toEqual(Array.from({ length: 16 }, (_, index) => index + 1))
   expect(dat.things.at(-1)).toMatchObject({ category: 'missile', id: 751, endOffset: dat.byteLength })
+})
+
+const tibia854FixturePath = process.env.OBJECT_BUILDER_TIBIA854_DAT_PATH
+it.runIf(Boolean(tibia854FixturePath))('parses the complete external Tibia 8.54 DAT fixture to its exact boundary', async () => {
+  const legacyOptions = resolveAssetFormatOptions(TIBIA_854_V1_DAT_SIGNATURE, options)
+  const dat = await readDatFile(tibia854FixturePath!, legacyOptions)
+  expect(dat).toMatchObject({ signature: TIBIA_854_V1_DAT_SIGNATURE, items: 12681, outfits: 1867, effects: 283, missiles: 54 })
+  expect(dat.things).toHaveLength((12681 - 99) + 1867 + 283 + 54)
+  expect(dat.things.at(-1)).toMatchObject({ category: 'missile', id: 54, endOffset: dat.byteLength })
+  expect(serializeDat(dat, legacyOptions)).toEqual(await readFile(tibia854FixturePath!))
 })

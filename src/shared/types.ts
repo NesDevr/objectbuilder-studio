@@ -4,6 +4,7 @@ export interface AssetFormatOptions {
   transparency: boolean
   improvedAnimations: boolean
   frameGroups: boolean
+  profile?: import('./assetProfiles').AssetFormatProfile
 }
 
 export interface AssetInspectionRequest {
@@ -33,6 +34,7 @@ export interface AssetInspection {
   dat: DatHeader
   spr: SprHeader
   options: AssetFormatOptions
+  profile: import('./assetProfiles').AssetFormatProfile
 }
 
 export interface WorkspaceSnapshot {

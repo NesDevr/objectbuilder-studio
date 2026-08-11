@@ -33,6 +33,7 @@ export const DAT_PROPERTY_DEFINITIONS = ([
   { flag: 0x23, name: 'defaultAction', kind: 'uint16' },
   ...BOOLEAN_NAMES.slice(25).map((name, index) => ({ flag: index + 0x24, name, kind: 'boolean' as const })),
   { flag: 0x27, name: 'bones', kind: 'bones' },
+  { flag: 0xfd, name: 'chargeable', kind: 'boolean' },
   { flag: 0xfe, name: 'usable', kind: 'boolean' }
 ] satisfies DatPropertyDefinition[]).sort((left, right) => left.flag - right.flag)
 

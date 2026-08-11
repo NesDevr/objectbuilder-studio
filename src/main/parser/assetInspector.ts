@@ -1,6 +1,7 @@
 import { open, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AssetInspection, AssetInspectionRequest, DatHeader } from '../../shared/types'
+import { assetFormatProfile, resolveAssetFormatOptions } from '../../shared/assetProfiles'
 import { parseSprHeader } from './sprReader'
 
 export { parseSprHeader } from './sprReader'
@@ -68,9 +69,10 @@ export async function inspectAssetDirectory(request: AssetInspectionRequest): Pr
   const sprFileName = requireFileName(entries, '.spr')
   const datPath = join(request.directoryPath, datFileName)
   const sprPath = join(request.directoryPath, sprFileName)
-  const datHeaderSize = request.options.extendedDatCounts ? EXTENDED_DAT_HEADER_SIZE : STANDARD_DAT_HEADER_SIZE
-  const sprHeaderSize = request.options.extendedSpriteIds ? 8 : 6
-
+  const signature = (await readPrefix(datPath, 4)).readUInt32LE(0)
+  const options = resolveAssetFormatOptions(signature, request.options)
+  const datHeaderSize = options.extendedDatCounts ? EXTENDED_DAT_HEADER_SIZE : STANDARD_DAT_HEADER_SIZE
+  const sprHeaderSize = options.extendedSpriteIds ? 8 : 6
   const [datBytes, sprBytes, datStats, sprStats] = await Promise.all([
     readPrefix(datPath, datHeaderSize),
     readPrefix(sprPath, sprHeaderSize),
@@ -80,8 +82,9 @@ export async function inspectAssetDirectory(request: AssetInspectionRequest): Pr
 
   return {
     directoryPath: request.directoryPath,
-    dat: { ...parseDatHeader(datBytes, request.options.extendedDatCounts), fileName: datFileName, fileSize: datStats.size },
-    spr: { ...parseSprHeader(sprBytes, request.options.extendedSpriteIds), fileName: sprFileName, fileSize: sprStats.size },
-    options: request.options
+    dat: { ...parseDatHeader(datBytes, options.extendedDatCounts), fileName: datFileName, fileSize: datStats.size },
+    spr: { ...parseSprHeader(sprBytes, options.extendedSpriteIds, options), fileName: sprFileName, fileSize: sprStats.size },
+    options,
+    profile: assetFormatProfile(options)
   }
 }

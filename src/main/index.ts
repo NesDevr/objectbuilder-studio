@@ -367,7 +367,7 @@ async function exportAssets(window: BrowserWindow, approvedDirectory?: string): 
     await writeFile(tempDatPath, datBytes, { flag: 'wx' })
     if (!sprReader) throw new Error('SPR reader is not available for export.')
     await sprReader.writeWithReplacements(tempSprPath, spriteReplacements)
-    const verificationReader = await SprReader.open(tempSprPath, currentInspection.options.extendedSpriteIds, currentInspection.options.transparency, SPRITE_CACHE_LIMITS)
+    const verificationReader = await SprReader.open(tempSprPath, currentInspection.options.extendedSpriteIds, currentInspection.options.transparency, SPRITE_CACHE_LIMITS, currentInspection.options)
     try {
       if (verificationReader.signature !== currentInspection.spr.signature || verificationReader.spriteCount !== currentInspection.spr.sprites) throw new Error('SPR verification failed after export.')
     } finally { await verificationReader.close() }
@@ -413,7 +413,8 @@ app.whenReady().then(() => {
       join(inspection.directoryPath, inspection.spr.fileName),
       inspection.options.extendedSpriteIds,
       inspection.options.transparency,
-      SPRITE_CACHE_LIMITS
+      SPRITE_CACHE_LIMITS,
+      inspection.options
     )
     currentInspection = inspection
     return inspection

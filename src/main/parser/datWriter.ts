@@ -1,12 +1,13 @@
 import type { AssetFormatOptions, DatFrameGroup, DatProperty, ParsedDat, ParsedThing } from '../../shared/types'
 import { validatedDatProperty } from '../propertyValidation'
+import { toDatWireFlag } from '../../shared/assetProfiles'
 import { BinaryWriter } from './binaryWriter'
 
 function objectValue(value: unknown): Record<string, any> { return value as Record<string, any> }
 
-function writeProperty(writer: BinaryWriter, property: DatProperty): void {
+function writeProperty(writer: BinaryWriter, property: DatProperty, options: AssetFormatOptions): void {
   const validated = validatedDatProperty(property.flag, property.value)
-  writer.writeUInt8(validated.flag)
+  writer.writeUInt8(toDatWireFlag(validated.flag, options))
   const value = validated.value
   switch (validated.flag) {
     case 0x00: case 0x08: case 0x09: case 0x1a: case 0x1d: case 0x1e: case 0x21: case 0x23:
@@ -57,7 +58,7 @@ function writeFrameGroup(writer: BinaryWriter, group: DatFrameGroup, options: As
 }
 
 function writeThing(writer: BinaryWriter, thing: ParsedThing, options: AssetFormatOptions): void {
-  for (const property of thing.properties) writeProperty(writer, property)
+  for (const property of thing.properties) writeProperty(writer, property, options)
   writer.writeUInt8(0xff)
   const hasGroups = options.frameGroups && thing.category === 'outfit'
   if (hasGroups) writer.writeUInt8(byte(thing.frameGroups.length, 'Frame-group count'))

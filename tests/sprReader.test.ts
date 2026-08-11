@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { decodeSpritePixels, encodeSpritePixels, shiftSpritePixels, SprReader, SPRITE_CACHE_LIMITS } from '../src/main/parser/sprReader'
+import { resolveAssetFormatOptions, TIBIA_854_V1_DAT_SIGNATURE } from '../src/shared/assetProfiles'
 
 const temporaryFiles: string[] = []
 const temporaryDirectories: string[] = []
@@ -204,5 +205,16 @@ it.runIf(Boolean(realFixturePath))('decodes representative sprites from the exte
     const sprite = await reader.readSprite(id)
     expect(sprite.pixels.length).toBe(32 * 32 * 4)
   }
+  await reader.close()
+})
+
+const tibia854FixturePath = process.env.OBJECT_BUILDER_TIBIA854_SPR_PATH
+it.runIf(Boolean(tibia854FixturePath))('opens the complete external Tibia 8.54 SPR fixture with its reserved count', async () => {
+  const options = resolveAssetFormatOptions(TIBIA_854_V1_DAT_SIGNATURE, { extendedSpriteIds: false, extendedDatCounts: false, transparency: false, improvedAnimations: false, frameGroups: false })
+  const reader = await SprReader.open(tibia854FixturePath!, false, false, SPRITE_CACHE_LIMITS, options)
+  expect(reader.spriteCount).toBe(65534)
+  expect((await reader.readSprite(1)).empty).toBe(true)
+  expect((await reader.readSprite(2)).empty).toBe(false)
+  expect((await reader.readSprite(36326)).empty).toBe(false)
   await reader.close()
 })

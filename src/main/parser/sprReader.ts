@@ -1,6 +1,7 @@
 import { copyFile, open } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
-import type { DecodedSprite, SprHeader } from '../../shared/types'
+import type { AssetFormatOptions, DecodedSprite, SprHeader } from '../../shared/types'
+import { allowsTerminalTransparentOverflow, spriteCountForProfile } from '../../shared/assetProfiles'
 
 const SPRITE_SIZE = 32
 const PIXEL_COUNT = SPRITE_SIZE * SPRITE_SIZE
@@ -18,15 +19,16 @@ export const SPRITE_CACHE_LIMITS: SpriteCacheLimits = {
   maxBytes: 1024 * 1024
 }
 
-export function parseSprHeader(buffer: Buffer, extendedSpriteIds: boolean): Omit<SprHeader, 'fileName' | 'fileSize'> {
+export function parseSprHeader(buffer: Buffer, extendedSpriteIds: boolean, options?: AssetFormatOptions): Omit<SprHeader, 'fileName' | 'fileSize'> {
   const requiredSize = extendedSpriteIds ? 8 : 6
   if (buffer.length < requiredSize) {
     throw new Error(`SPR header requires ${requiredSize} bytes.`)
   }
 
+  const storedCount = extendedSpriteIds ? buffer.readUInt32LE(4) : buffer.readUInt16LE(4)
   return {
     signature: buffer.readUInt32LE(0),
-    sprites: extendedSpriteIds ? buffer.readUInt32LE(4) : buffer.readUInt16LE(4)
+    sprites: options ? spriteCountForProfile(storedCount, options) : storedCount
   }
 }
 
@@ -43,7 +45,7 @@ async function readExactly(handle: FileHandle, length: number, position: number,
   return buffer
 }
 
-export function decodeSpritePixels(compressed: Buffer, transparency: boolean, spriteId: number): Uint8Array {
+export function decodeSpritePixels(compressed: Buffer, transparency: boolean, spriteId: number, allowTerminalTransparentOverflow = false): Uint8Array {
   const pixels = new Uint8Array(PIXEL_COUNT * BYTES_PER_PIXEL)
   const channels = transparency ? 4 : 3
   let read = 0
@@ -62,6 +64,10 @@ export function decodeSpritePixels(compressed: Buffer, transparency: boolean, sp
       throw new Error(`Sprite ${spriteId} has an empty pixel run at payload byte ${read - 4}.`)
     }
     if (pixel + transparentPixels + coloredPixels > PIXEL_COUNT) {
+      if (allowTerminalTransparentOverflow && coloredPixels === 0 && read === compressed.length) {
+        pixel = PIXEL_COUNT
+        break
+      }
       throw new Error(`Sprite ${spriteId} pixel runs exceed ${PIXEL_COUNT} pixels at payload byte ${read - 4}.`)
     }
 
@@ -149,6 +155,7 @@ export class SprReader {
     readonly signature: number,
     readonly spriteCount: number,
     private readonly transparency: boolean,
+    private readonly allowTerminalTransparentOverflow: boolean,
     private readonly headerSize: number,
     private readonly offsets: Buffer,
     private readonly cacheLimits: Readonly<SpriteCacheLimits>,
@@ -162,7 +169,8 @@ export class SprReader {
     filePath: string,
     extendedSpriteIds: boolean,
     transparency: boolean,
-    cacheLimits: SpriteCacheLimits
+    cacheLimits: SpriteCacheLimits,
+    options?: AssetFormatOptions
   ): Promise<SprReader> {
     if (!Number.isInteger(cacheLimits.maxEntries) || cacheLimits.maxEntries < 1) {
       throw new Error(`Sprite cache maxEntries must be a positive integer; received ${cacheLimits.maxEntries}.`)
@@ -176,7 +184,7 @@ export class SprReader {
       const { size: fileSize } = await handle.stat()
       const headerSize = extendedSpriteIds ? 8 : 6
       const header = await readExactly(handle, headerSize, 0, 'SPR header')
-      const { signature, sprites: spriteCount } = parseSprHeader(header, extendedSpriteIds)
+      const { signature, sprites: spriteCount } = parseSprHeader(header, extendedSpriteIds, options)
       const tableSize = spriteCount * OFFSET_SIZE
       const tableEnd = headerSize + tableSize
 
@@ -192,7 +200,7 @@ export class SprReader {
         }
       }
 
-      return new SprReader(filePath, handle, fileSize, signature, spriteCount, transparency, headerSize, table, { ...cacheLimits })
+      return new SprReader(filePath, handle, fileSize, signature, spriteCount, transparency, allowsTerminalTransparentOverflow(options), headerSize, table, { ...cacheLimits })
     } catch (error) {
       await handle.close()
       throw error
@@ -267,7 +275,7 @@ export class SprReader {
       width: SPRITE_SIZE,
       height: SPRITE_SIZE,
       empty: false,
-      pixels: decodeSpritePixels(compressed, this.transparency, id)
+      pixels: decodeSpritePixels(compressed, this.transparency, id, this.allowTerminalTransparentOverflow)
     })
   }
 

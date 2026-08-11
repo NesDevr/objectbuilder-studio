@@ -75,7 +75,10 @@ function compactDirectoryPath(path: string): string {
   return `…${path.includes('\\') ? '\\' : '/'}${folder}`
 }
 
+type FormatToggleKey = Exclude<keyof AssetFormatOptions, 'profile'>
+
 function clientFormatLabel(options: AssetFormatOptions): string {
+  if (options.profile === 'tibia-854') return 'Tibia 8.54'
   if (options.extendedSpriteIds && options.extendedDatCounts) return 'Extended Open Tibia / OTCv8'
   if (!options.extendedSpriteIds && !options.extendedDatCounts) return 'Classic Open Tibia'
   return 'Custom Open Tibia'
@@ -390,7 +393,7 @@ function App() {
     return () => { canceled = true; window.clearTimeout(timer) }
   }, [animationPlaying, animationSpeed, selectedThing, previewSelection, outfitColors])
 
-  function setOption(key: keyof AssetFormatOptions, value: boolean): void {
+  function setOption(key: FormatToggleKey, value: boolean): void {
     if (editing.dirty) {
       setError('Undo the current edits or reload and discard them before changing format options.')
       return
@@ -443,7 +446,7 @@ function App() {
     }
   }
 
-  function changePreflightOption(key: keyof AssetFormatOptions, value: boolean): void {
+  function changePreflightOption(key: FormatToggleKey, value: boolean): void {
     const nextOptions = { ...options, [key]: value }
     setOptions(nextOptions)
     if (directoryPath) void preflightFolder(directoryPath, nextOptions)
@@ -468,6 +471,7 @@ function App() {
     setPreflightError('')
     try {
       const nextInspection = await window.objectBuilder.inspectAssets({ directoryPath, options })
+      setOptions(nextInspection.options)
       setObjectQuery('')
       setInspection(nextInspection)
       setPendingInspection(null)
@@ -1084,15 +1088,15 @@ function App() {
           <section className="asset-review" role="dialog" aria-modal="true" aria-labelledby="asset-review-title">
             <header><div><p className="eyebrow">Pre-load inspection</p><h2 id="asset-review-title">Open Asset Files</h2></div><button onClick={cancelPreflight} aria-label="Close asset review">×</button></header>
             <div className="review-folder"><span>Client folder</span><strong>{directoryPath}</strong><button onClick={() => void chooseFolder()} disabled={isLoading}>Browse</button></div>
-            <div className="review-profile"><span>Client format</span><strong>{clientFormatLabel(options)}</strong><small>32×32 sprites · custom Open Tibia signatures supported</small></div>
+            <div className="review-profile"><span>Client format</span><strong>{clientFormatLabel(pendingInspection?.options ?? options)}</strong><small>32×32 sprites · custom Open Tibia signatures supported</small></div>
             <div className="review-body">
               <div className="review-options">
                 <h3>Format settings</h3>
-                <Toggle label="Extended sprite IDs" checked={options.extendedSpriteIds} disabled={isPreflighting || isLoading} onChange={(value) => changePreflightOption('extendedSpriteIds', value)} />
-                <Toggle label="32-bit DAT counts" checked={options.extendedDatCounts} disabled={isPreflighting || isLoading} onChange={(value) => changePreflightOption('extendedDatCounts', value)} />
-                <Toggle label="Transparency" checked={options.transparency} disabled={isPreflighting || isLoading} onChange={(value) => changePreflightOption('transparency', value)} />
-                <Toggle label="Improved animations" checked={options.improvedAnimations} disabled={isPreflighting || isLoading} onChange={(value) => changePreflightOption('improvedAnimations', value)} />
-                <Toggle label="Frame groups" checked={options.frameGroups} disabled={isPreflighting || isLoading} onChange={(value) => changePreflightOption('frameGroups', value)} />
+                <Toggle label="Extended sprite IDs" checked={pendingInspection?.options.extendedSpriteIds ?? options.extendedSpriteIds} disabled={isPreflighting || isLoading || pendingInspection?.profile === 'tibia-854'} onChange={(value) => changePreflightOption('extendedSpriteIds', value)} />
+                <Toggle label="32-bit DAT counts" checked={pendingInspection?.options.extendedDatCounts ?? options.extendedDatCounts} disabled={isPreflighting || isLoading || pendingInspection?.profile === 'tibia-854'} onChange={(value) => changePreflightOption('extendedDatCounts', value)} />
+                <Toggle label="Transparency" checked={pendingInspection?.options.transparency ?? options.transparency} disabled={isPreflighting || isLoading || pendingInspection?.profile === 'tibia-854'} onChange={(value) => changePreflightOption('transparency', value)} />
+                <Toggle label="Improved animations" checked={pendingInspection?.options.improvedAnimations ?? options.improvedAnimations} disabled={isPreflighting || isLoading || pendingInspection?.profile === 'tibia-854'} onChange={(value) => changePreflightOption('improvedAnimations', value)} />
+                <Toggle label="Frame groups" checked={pendingInspection?.options.frameGroups ?? options.frameGroups} disabled={isPreflighting || isLoading || pendingInspection?.profile === 'tibia-854'} onChange={(value) => changePreflightOption('frameGroups', value)} />
               </div>
               <div className="review-detected">
                 <h3>Detected headers</h3>

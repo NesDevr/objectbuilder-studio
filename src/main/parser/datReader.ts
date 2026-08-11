@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import type { AssetFormatOptions, DatCategory, DatFrameGroup, DatParseProgress, DatProperty, ParsedDat, ParsedThing } from '../../shared/types'
 import { getDatPropertyDefinition } from '../../shared/datProperties'
+import { toCanonicalDatFlag } from '../../shared/assetProfiles'
 import { BinaryCursor } from './binaryCursor'
 
 const LAST_FLAG = 0xff
@@ -87,7 +88,8 @@ function parseProperties(cursor: BinaryCursor, context: Omit<ParsedThing, 'prope
     const flagOffset = cursor.offset
     const flag = cursor.readUInt8(`${context.category} ${context.id} property flag`)
     if (flag === LAST_FLAG) return properties
-    const definition = getDatPropertyDefinition(flag)
+    const canonicalFlag = toCanonicalDatFlag(flag, options)
+    const definition = getDatPropertyDefinition(canonicalFlag)
     if (!definition) {
       throw new DatParseError(
         `Unknown DAT flag 0x${flag.toString(16).toUpperCase()} at byte ${flagOffset} for ${context.category} ${context.id}; previous flag ${previousFlag === null ? 'none' : `0x${previousFlag.toString(16).toUpperCase()}`}.`,
@@ -102,7 +104,7 @@ function parseProperties(cursor: BinaryCursor, context: Omit<ParsedThing, 'prope
 
     const name = definition.name
     try {
-      properties.push({ flag, name, value: readPropertyValue(flag, cursor) })
+      properties.push({ flag: canonicalFlag, name, value: readPropertyValue(canonicalFlag, cursor) })
     } catch (error) {
       throw new DatParseError(
         `Failed to read DAT property ${name} for ${context.category} ${context.id} at byte ${flagOffset}.`,
